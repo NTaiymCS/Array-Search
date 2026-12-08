@@ -1,150 +1,180 @@
-
 #include <stdio.h>
 #include <stdlib.h>
 
-// step 2 -- Make a copy of the array
-// allocated enough space for the copy
-// call arrayCopy() 
-void arrayCopy (int arr1[], int arr2[], int size){
-    for(int i = 0; i < size; i++){
-        arr2[i] = arr1[i];
+#define SENTINEL (-999)
+
+static int append_value(int **values, size_t *count, size_t *capacity, int value) {
+    if (*count == *capacity) {
+        size_t new_capacity = (*capacity == 0) ? 8 : *capacity * 2;
+        int *new_values = realloc(*values, new_capacity * sizeof(*new_values));
+
+        if (new_values == NULL) {
+            fprintf(stderr, "Could not allocate memory for the input.\n");
+            return 0;
+        }
+
+        *values = new_values;
+        *capacity = new_capacity;
+    }
+
+    (*values)[(*count)++] = value;
+    return 1;
+}
+
+static int read_values(const char *prompt, int **values, size_t *count) {
+    size_t capacity = 0;
+    int value;
+
+    printf("%s", prompt);
+
+    while (1) {
+        int status = scanf("%d", &value);
+
+        if (status == EOF) {
+            break;
+        }
+
+        if (status != 1) {
+            fprintf(stderr, "\nPlease enter whole numbers only.\n");
+            return 0;
+        }
+
+        if (value == SENTINEL) {
+            break;
+        }
+
+        if (!append_value(values, count, &capacity, value)) {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+static void copy_array(const int *source, int *destination, size_t count) {
+    for (size_t i = 0; i < count; i++) {
+        destination[i] = source[i];
     }
 }
 
-// step 3 -- sort one of the arrays
-// call myFavorateSort() - ascending order
-// "Write your own function"
-void myFavorateSort(int arr1[], int size){
-    int smallestIndex = 0;
-    int temporary;
-    for(int i = 0; i < size-1; i++){
-        for(int j = i+1; j < size; j++){
-            if(arr1[j] < arr1[i])
-            {
-                smallestIndex = arr1[i]; // swaps
-                arr1[i] = arr1[j];
-                arr1[j] = smallestIndex;
+static void selection_sort(int *values, size_t count) {
+    for (size_t i = 0; i + 1 < count; i++) {
+        size_t smallest = i;
+
+        for (size_t j = i + 1; j < count; j++) {
+            if (values[j] < values[smallest]) {
+                smallest = j;
             }
         }
+
+        if (smallest != i) {
+            int temporary = values[i];
+            values[i] = values[smallest];
+            values[smallest] = temporary;
+        }
     }
 }
 
-// step 4 -- read in the search data
-// loop until second value of -999 is encountered
-// for each value call both linearSearch() and binarySearch()
-// print out in main
-// first value 4137
-// linear search: Found at position: 6      number of Comparisons: 7
-int linSearch(int arr1[], int size, int pos, int* numComparisons){
-    for(int i = 0; i < size; i++){
-        if(arr1[i] == pos){
-            return i;
+static int linear_search(const int *values, size_t count, int target, size_t *comparisons) {
+    *comparisons = 0;
+
+    for (size_t i = 0; i < count; i++) {
+        (*comparisons)++;
+
+        if (values[i] == target) {
+            return (int)i;
         }
-        *numComparisons = i+1;
     }
-    return -1;
-}
-int binSearch(int arr1[], int size, int pos, int* numComparisons){
-    
-    int i = 0;
-    int j = size-1;
-    while(i <= j){
-        int middleInd = (i+j)/2;
-        
-        if(arr1[middleInd] > pos){
-            i = middleInd - 1;
-        }
-        else if(arr1[middleInd] == pos){
-            middleInd = middleInd + 1;
-            return middleInd;
-        }
-        else{
-            i = middleInd + 1;
-        }
-        (*numComparisons)++;
-    }
+
     return -1;
 }
 
+static int binary_search(const int *sorted_values, size_t count, int target, size_t *comparisons) {
+    size_t left = 0;
+    size_t right = count;
+    int found_index = -1;
 
-int main (int argc, char **argv)
-{
-    int x, i;
-    int size = 100;
-    int val = 0;
-    
-    int *arr1; // main pointer array
-    arr1 = (int *) malloc (size * sizeof(int)); // dynamic array allocation
-    
-    printf("Input numbers into the array ending with -999");
-    scanf ("%d", &x); // scans Input
-    // step one -- reading data in until value -999 is encountered
-    while(x != -999){
-        if(val > size - 1){
-            int *tempArr = arr1; // initializes a temporary pointer array to the current
-            arr1 = (int *) malloc (size * 2 * sizeof(int)); // doubles the size of array
-            
-            for(i = 0;  i < size; ++i){
-                arr1[i] = tempArr[i]; 
+    *comparisons = 0;
+
+    /* Find the first matching value so duplicate values are handled consistently. */
+    while (left < right) {
+        size_t middle = left + (right - left) / 2;
+        (*comparisons)++;
+
+        if (sorted_values[middle] < target) {
+            left = middle + 1;
+        } else {
+            if (sorted_values[middle] == target) {
+                found_index = (int)middle;
             }
-            
-            free(tempArr); // deallocates the memory for the temporary array
-            size = 2 * size;
-        }
-        arr1[val] = x; // stores the scanned input into array
-        scanf("%d", &x);
-        printf ("arr1 %d\n", arr1[val]);
-        val++;
-    }
-    int* arr2;
-    arr2 = (int*)malloc(val*sizeof(int));
-    int *newArray = (int*)malloc(val*sizeof(int));
-    arrayCopy(arr1, newArray, val); // copies array 1 to array 2 unsorted
-    
-    int val2 = 0;
-    size = 100;
-    scanf("%d", &x);
-    while(x != -999){
-        arr2[val2] = x;
-        val2++;
-        
-        if(val2 == size){
-            arr2 = (int *) malloc (size * 2 * sizeof(int));
-            size = 2 * size;
-        }
-        scanf("%d", &x);
-    }
-    
-    myFavorateSort(arr1, val); // sorts array 1
-    
-    printf("Enter position");
-    int pos, index;
-    
-    int *numComparisons = 0;
-    //int found = 0;
-    for(int k = 0; k < val2; k++){
-        index = linSearch(arr1, val, arr2[k], numComparisons);
-        
-        if(pos == -1){
-            printf("Linear Search: Position was not found \n");
-        }
-        else{
-            printf("Linear Search: Found at position: %d", index);
-            printf("%i Number of Comparisons: ", *numComparisons);
+            right = middle;
         }
     }
-    *numComparisons = 0;
-    for(int k = 0; k < size; k++){
-        index = binSearch(newArray, val, arr2[k], numComparisons);
-        
-        if(pos == -1){
-            printf("Binary Search: Position was not found \n");
+
+    return found_index;
+}
+
+int main(void) {
+    int *values = NULL;
+    int *sorted_values = NULL;
+    int *search_values = NULL;
+    size_t value_count = 0;
+    size_t search_count = 0;
+
+    if (!read_values("Enter array values (-999 to finish): ", &values, &value_count)) {
+        free(values);
+        return EXIT_FAILURE;
+    }
+
+    if (value_count == 0) {
+        printf("No array values were entered.\n");
+        free(values);
+        return EXIT_SUCCESS;
+    }
+
+    sorted_values = malloc(value_count * sizeof(*sorted_values));
+    if (sorted_values == NULL) {
+        fprintf(stderr, "Could not allocate memory for the sorted array.\n");
+        free(values);
+        return EXIT_FAILURE;
+    }
+
+    copy_array(values, sorted_values, value_count);
+    selection_sort(sorted_values, value_count);
+
+    if (!read_values("Enter values to search for (-999 to finish): ", &search_values, &search_count)) {
+        free(values);
+        free(sorted_values);
+        free(search_values);
+        return EXIT_FAILURE;
+    }
+
+    for (size_t i = 0; i < search_count; i++) {
+        size_t linear_comparisons = 0;
+        size_t binary_comparisons = 0;
+
+        int linear_index = linear_search(values, value_count, search_values[i], &linear_comparisons);
+        int binary_index = binary_search(sorted_values, value_count, search_values[i], &binary_comparisons);
+
+        if (linear_index >= 0) {
+            printf("Linear Search: %d found at index %d (%zu comparisons)\n",
+                   search_values[i], linear_index, linear_comparisons);
+        } else {
+            printf("Linear Search: %d was not found (%zu comparisons)\n",
+                   search_values[i], linear_comparisons);
         }
-        else{
-            printf("Binary Search: Found at position: %d", index);
-            //printf("%i Number of Comparisons: %d\n", *numComparisons);
+
+        if (binary_index >= 0) {
+            printf("Binary Search: %d found at index %d in the sorted array (%zu comparisons)\n",
+                   search_values[i], binary_index, binary_comparisons);
+        } else {
+            printf("Binary Search: %d was not found (%zu comparisons)\n",
+                   search_values[i], binary_comparisons);
         }
     }
-    
-    return 0;
+
+    free(values);
+    free(sorted_values);
+    free(search_values);
+    return EXIT_SUCCESS;
 }
