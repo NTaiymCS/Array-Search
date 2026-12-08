@@ -1,0 +1,21 @@
+name: Build Array Search
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile
+        run: gcc -std=c11 -Wall -Wextra -pedantic main.c -o array-search
+      - name: Smoke test
+        run: |
+          printf '9 3 7 -999\n3 8 -999\n' | ./array-search > output.txt
+          grep -q 'Linear Search: 3 found at index 1' output.txt
+          grep -q 'Binary Search: 3 found at index 0' output.txt
+          grep -q 'Linear Search: 8 was not found' output.txt
